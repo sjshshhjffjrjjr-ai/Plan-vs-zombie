@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Plants vs. Zombies - Mod Menu Edition</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #0b140d;
+    overflow: hidden;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  /* Khung chứa toàn màn hình và tự căn chỉnh tỷ lệ 900x600 */
+  #game-viewport {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #152b18 0%, #070d08 100%);
+    overflow: hidden;
+  }
+
+  #dAll {
+    position: relative;
+    width: 900px;
+    height: 600px;
+    transform-origin: center center;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.85);
+    background: #1b2e1e;
+    overflow: hidden;
+  }
+
+  /* Nút bật/tắt Mod Menu trên giao diện mobile & desktop */
+  #pvz-mod-btn {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 999999;
+    background: linear-gradient(135deg, #2ecc71, #1e8449);
+    color: #ffffff;
+    border: 2px solid #d5f5e3;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+
+  #pvz-mod-btn:active {
+    transform: scale(0.96);
+  }
+
+  #pvz-mod-panel {
+    display: none;
+    position: fixed;
+    top: 56px;
+    right: 12px;
+    z-index: 999999;
+    width: 272px;
+    max-height: calc(100vh - 72px);
+    overflow-y: auto;
+    background: rgba(16, 22, 18, 0.96);
+    color: #f4f6f7;
+    border: 2px solid #2ecc71;
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+  }
+
+  #pvz-mod-panel.open {
+    display: block;
+  }
+
+  #pvz-mod-panel h3 {
+    margin: 0 0 10px 0;
+    font-size: 15px;
+    text-align: center;
+    color: #58d68d;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    padding-bottom: 8px;
+  }
+
+  .mod-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 4px;
+    margin-bottom: 6px;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .mod-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #2ecc71;
+    cursor: pointer;
+  }
+
+  .mod-btn-action {
+    width: 100%;
+    padding: 9px 10px;
+    margin-top: 7px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 12.5px;
+    cursor: pointer;
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  .mod-btn-action:active {
+    transform: scale(0.98);
+  }
+
+  .btn-sun { background: linear-gradient(135deg, #f5b041, #d68910); }
+  .btn-kill { background: linear-gradient(135deg, #ec7063, #c0392b); }
+  .btn-win { background: linear-gradient(135deg, #af7ac5, #7d3c98); }
+  .btn-reload { background: linear-gradient(135deg, #5dade2, #2874a6); }
+
+  /* Thông báo trạng thái khi không tìm thấy bộ script JSPvZ trong repo */
+  #pvz-missing-notice {
+    display: none;
+    position: absolute;
+    inset: 0;
+    padding: 28px;
+    color: #ecf0f1;
+    background: rgba(14, 24, 16, 0.96);
+    z-index: 500;
+    overflow-y: auto;
+  }
+
+  #pvz-missing-notice h2 {
+    margin: 0 0 10px 0;
+    color: #58d68d;
+    font-size: 20px;
+  }
+
+  #pvz-missing-notice p, #pvz-missing-notice li {
+    font-size: 14px;
+    line-height: 1.55;
+    color: #d5dbdb;
+  }
+
+  #pvz-missing-notice code {
+    background: rgba(255, 255, 255, 0.12);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #f9e79f;
+  }
+</style>
+</head>
+<body>
+
+<div id="game-viewport">
+  <div id="dAll">
+    <div id="pvz-missing-notice">
+      <h2>Chưa phát hiện mã nguồn core game PvZ (JSPvZ)</h2>
+      <p>File <code>index.html</code> và <strong>PVZ MOD MENU</strong> đã hoạt động, nhưng trình duyệt không tải được bộ file script của game (như <code>js/Cfunction.js</code> hoặc <code>js/CPlants.js</code>).</p>
+      <ol>
+        <li>Hãy đảm bảo repository GitHub của bạn có đầy đủ các thư mục gốc: <code>js/</code>, <code>images/</code>, <code>audio/</code> và file <code>index.html</code> này nằm cùng cấp.</li>
+        <li>Nếu mã nguồn nằm trong thư mục con (ví dụ <code>JSPvZ/</code>), hãy chuyển toàn bộ file bên trong thư mục đó ra thư mục gốc của repository rồi nhấn <strong>Commit changes</strong>.</li>
+        <li>Sau khi lưu, đợi khoảng 1–2 phút để GitHub Pages cập nhật lại bản build mới.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<!-- NÚT & BẢNG MOD MENU -->
+<button id="pvz-mod-btn" type="button">🛠️ MOD MENU</button>
+
+<div id="pvz-mod-panel" aria-label="PVZ Mod Menu">
+  <h3>PVZ MOD MENU</h3>
+
+  <div class="mod-item">
+    <label for="mod-inf-sun">☀️ Vô hạn Mặt Trời (9990)</label>
+    <input type="checkbox" id="mod-inf-sun">
+  </div>
+
+  <div class="mod-item">
+    <label for="mod-no-cd">⚡ Không hồi chiêu thẻ bài</label>
+    <input type="checkbox" id="mod-no-cd">
+  </div>
+
+  <div class="mod-item">
+    <label for="mod-god-plant">🛡️ Cây bất tử (Máu vô hạn)</label>
+    <input type="checkbox" id="mod-god-plant">
+  </div>
+
+  <div class="mod-item">
+    <label for="mod-fast-pea">🔥 Bắn đạn / Tấn công nhanh</label>
+    <input type="checkbox" id="mod-fast-pea">
+  </div>
+
+  <div class="mod-item">
+    <label for="mod-auto-collect">🧲 Tự động nhặt Mặt Trời/Xu</label>
+    <input type="checkbox" id="mod-auto-collect" checked>
+  </div>
+
+  <button type="button" class="mod-btn-action btn-sun" id="btn-add-sun">+5000 Mặt Trời Ngay</button>
+  <button type="button" class="mod-btn-action btn-kill" id="btn-kill-zombies">💀 Tiêu diệt toàn bộ Zombie</button>
+  <button type="button" class="mod-btn-action btn-win" id="btn-instant-win">🏆 Qua màn ngay lập tức</button>
+  <button type="button" class="mod-btn-action btn-reload" id="btn-reload-game">🔄 Tải lại khung hình game</button>
+</div>
+
+<script>
+(function () {
+  // 1. Tự động co giãn khung game 900x600 vừa mọi màn hình điện thoại / máy tính
+  function resizeGameViewport() {
+    const dAll = document.getElementById('dAll');
+    if (!dAll) return;
+    const scaleX = window.innerWidth / 900;
+    const scaleY = window.innerHeight / 600;
+    const scale = Math.min(scaleX, scaleY);
+    dAll.style.transform = 'scale(' + scale + ')';
+  }
+
+  window.addEventListener('resize', resizeGameViewport);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(resizeGameViewport, 150);
+  });
+  resizeGameViewport();
+
+  // 2. Nạp tuần tự các file cốt lõi của JSPvZ nếu tồn tại trong repository
+  const coreScripts = [
+    'js/Cfunction.js',
+    'js/CPlants.js',
+    'js/CZombie.js',
+    'js/CLevel.js'
+  ];
+
+  function loadScriptsSequentially(list, index, onComplete) {
+    if (index >= list.length) {
+      if (typeof onComplete === 'function') onComplete();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = list[index];
+    script.async = false;
+    script.onload = function () {
+      loadScriptsSequentially(list, index + 1, onComplete);
+    };
+    script.onerror = function () {
+      // Tiếp tục thử các file tiếp theo, sau cùng kiểm tra trạng thái engine
+      loadScriptsSequentially(list, index + 1, onComplete);
+    };
+    document.body.appendChild(script);
+  }
+
+  loadScriptsSequentially(coreScripts, 0, function () {
+    setTimeout(function () {
+      const hasEngine = (typeof window.oS !== 'undefined') || (typeof window.$P !== 'undefined') || (typeof window.$Z !== 'undefined');
+      const notice = document.getElementById('pvz-missing-notice');
+      if (!hasEngine && notice) {
+        notice.style.display = 'block';
+      }
+    }, 800);
+  });
+
+  // 3. Điều khiển giao diện Mod Menu
+  const modBtn = document.getElementById('pvz-mod-btn');
+  const modPanel = document.getElementById('pvz-mod-panel');
+
+  modBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    modPanel.classList.toggle('open');
+  });
+
+  document.addEventListener('click', function (e) {
+    if (modPanel.classList.contains('open') && !modPanel.contains(e.target) && e.target !== modBtn) {
+      modPanel.classList.remove('open');
+    }
+  });
+
+  // Các hàm thao tác trực tiếp vào biến của game
+  function addSun(amount) {
+    if (typeof window.oS !== 'undefined' && typeof window.oS.SunNum === 'number') {
+      window.oS.SunNum += amount;
+      if (typeof window.AppearSun === 'function') {
+        try { window.AppearSun(); } catch (_) {}
+      }
+    }
+  }
+
+  function killAllZombies() {
+    if (typeof window.$Z !== 'undefined' && window.$Z) {
+      Object.keys(window.$Z).forEach(function (id) {
+        const z = window.$Z[id];
+        if (!z) return;
+        if (typeof z.NormalDie === 'function') {
+          try { z.NormalDie(); return; } catch (_) {}
+        }
+        if (typeof z.DisappearDie === 'function') {
+          try { z.DisappearDie(); return; } catch (_) {}
+        }
+        z.HP = 0;
+      });
+    }
+  }
+
+  function instantWin() {
+    killAllZombies();
+    if (typeof window.oP !== 'undefined' && window.oP) {
+      window.oP.FlagZombies = 0;
+      window.oP.NumZombies = 0;
+    }
+    if (typeof window.oS !== 'undefined' && window.oS) {
+      window.oS.FlagNum = window.oS.SumFlag || window.oS.FlagNum;
+    }
+  }
+
+  document.getElementById('btn-add-sun').addEventListener('click', function () { addSun(5000); });
+  document.getElementById('btn-kill-zombies').addEventListener('click', killAllZombies);
+  document.getElementById('btn-instant-win').addEventListener('click', instantWin);
+  document.getElementById('btn-reload-game').addEventListener('click', function () {
+    resizeGameViewport();
+    window.location.reload();
+  });
+
+  // 4. Vòng lặp duy trì các chế độ Mod đang bật
+  setInterval(function () {
+    const infSun = document.getElementById('mod-inf-sun');
+    if (infSun && infSun.checked) {
+      if (typeof window.oS !== 'undefined' && typeof window.oS.SunNum === 'number' && window.oS.SunNum < 9990) {
+        window.oS.SunNum = 9990;
+      }
+    }
+
+    const noCd = document.getElementById('mod-no-cd');
+    if (noCd && noCd.checked) {
+      if (typeof window.ArCard !== 'undefined' && Array.isArray(window.ArCard)) {
+        for (let i = 0; i < window.ArCard.length; i++) {
+          if (window.ArCard[i]) {
+            window.ArCard[i].CDReady = 1;
+          }
+        }
+      }
+    }
+
+    const godPlant = document.getElementById('mod-god-plant');
+    if (godPlant && godPlant.checked) {
+      if (typeof window.$P !== 'undefined' && window.$P) {
+        Object.keys(window.$P).forEach(function (id) {
+          const p = window.$P[id];
+          if (p && typeof p.HP === 'number' && p.HP < 99999) {
+            p.HP = 99999;
+          }
+        });
+      }
+    }
+
+    const fastPea = document.getElementById('mod-fast-pea');
+    if (fastPea && fastPea.checked) {
+      if (typeof window.$P !== 'undefined' && window.$P) {
+        Object.keys(window.$P).forEach(function (id) {
+          const p = window.$P[id];
+          if (p && typeof p.attackTime === 'number' && p.attackTime > 0.25) {
+            p.attackTime = 0.25;
+          }
+        });
+      }
+    }
+
+    const autoCollect = document.getElementById('mod-auto-collect');
+    if (autoCollect && autoCollect.checked) {
+      const collectibles = document.querySelectorAll('[id^="Sun"], [id^="Coin"]');
+      collectibles.forEach(function (el) {
+        if (typeof el.onclick === 'function') {
+          try { el.onclick(); } catch (_) {}
+        } else if (typeof el.click === 'function' && el.offsetParent !== null) {
+          try { el.click(); } catch (_) {}
+        }
+      });
+    }
+  }, 250);
+})();
+</script>
+</body>
+</html>
