@@ -1,0 +1,136 @@
+<!-- BẮT ĐẦU MOD MENU PVZ -->
+<style>
+  #pvz-mod-btn {
+    position: fixed; top: 10px; right: 10px; z-index: 99999;
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    color: white; border: 2px solid #fff; border-radius: 8px;
+    padding: 8px 14px; font-family: sans-serif; font-weight: bold;
+    font-size: 14px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+  }
+  #pvz-mod-panel {
+    display: none; position: fixed; top: 55px; right: 10px; z-index: 99999;
+    width: 260px; background: rgba(20, 25, 30, 0.95); color: #fff;
+    border: 2px solid #2ecc71; border-radius: 12px; padding: 15px;
+    font-family: sans-serif; box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+  }
+  #pvz-mod-panel h3 {
+    margin: 0 0 12px 0; font-size: 16px; text-align: center;
+    color: #2ecc71; border-bottom: 1px solid #444; padding-bottom: 8px;
+  }
+  .mod-item {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 10px; font-size: 13px;
+  }
+  .mod-btn-action {
+    width: 100%; padding: 8px; margin-top: 6px; border: none;
+    border-radius: 6px; font-weight: bold; cursor: pointer; color: white;
+  }
+  .btn-sun { background: #f39c12; }
+  .btn-kill { background: #e74c3c; }
+  .btn-win { background: #9b59b6; }
+</style>
+
+<button id="pvz-mod-btn">🛠️ MOD MENU</button>
+
+<div id="pvz-mod-panel">
+  <h3>PVZ MOD MENU</h3>
+  
+  <div class="mod-item">
+    <span>☀️ Vô hạn Mặt Trời (9990)</span>
+    <input type="checkbox" id="mod-inf-sun">
+  </div>
+  
+  <div class="mod-item">
+    <span>⚡ Không hồi chiêu thẻ bài</span>
+    <input type="checkbox" id="mod-no-cd">
+  </div>
+
+  <div class="mod-item">
+    <span>🛡️ Cây bất tử (Máu vô hạn)</span>
+    <input type="checkbox" id="mod-god-plant">
+  </div>
+
+  <div class="mod-item">
+    <span>🧲 Tự động nhặt Mặt Trời/Xu</span>
+    <input type="checkbox" id="mod-auto-collect" checked>
+  </div>
+
+  <button class="mod-btn-action btn-sun" onclick="addSun(5000)">+5000 Mặt Trời Ngay</button>
+  <button class="mod-btn-action btn-kill" onclick="killAllZombies()">💀 Tiêu diệt toàn bộ Zombie</button>
+  <button class="mod-btn-action btn-win" onclick="instantWin()">🏆 Qua màn ngay lập tức</button>
+</div>
+
+<script>
+  const modBtn = document.getElementById('pvz-mod-btn');
+  const modPanel = document.getElementById('pvz-mod-panel');
+  
+  modBtn.onclick = () => {
+    modPanel.style.display = modPanel.style.display === 'block' ? 'none' : 'block';
+  };
+
+  // Cộng mặt trời thủ công
+  function addSun(amount) {
+    if (typeof oS !== 'undefined' && oS.SunNum !== undefined) {
+      oS.SunNum += amount;
+      if (typeof AppearSun === 'function') AppearSun();
+    }
+  }
+
+  // Tiêu diệt toàn bộ Zombie trên sân
+  function killAllZombies() {
+    if (typeof $Z !== 'undefined') {
+      for (let id in $Z) {
+        if ($Z[id] && typeof $Z[id].NormalDie === 'function') {
+          $Z[id].NormalDie();
+        }
+      }
+    }
+  }
+
+  // Thắng màn chơi ngay
+  function instantWin() {
+    killAllZombies();
+    if (typeof oP !== 'undefined' && oP.FlagZombies) {
+      oP.FlagZombies = 0;
+    }
+  }
+
+  // Vòng lặp duy trì các tính năng bật/tắt liên tục
+  setInterval(() => {
+    // 1. Vô hạn mặt trời
+    if (document.getElementById('mod-inf-sun').checked) {
+      if (typeof oS !== 'undefined' && oS.SunNum < 9990) {
+        oS.SunNum = 9990;
+      }
+    }
+
+    // 2. Không hồi chiêu (No Cooldown)
+    if (document.getElementById('mod-no-cd').checked) {
+      if (typeof ArCard !== 'undefined') {
+        for (let i = 0; i < ArCard.length; i++) {
+          if (ArCard[i]) ArCard[i].CDReady = 1;
+        }
+      }
+    }
+
+    // 3. Cây bất tử
+    if (document.getElementById('mod-god-plant').checked) {
+      if (typeof $P !== 'undefined') {
+        for (let id in $P) {
+          if ($P[id] && $P[id].HP < 99999) {
+            $P[id].HP = 99999;
+          }
+        }
+      }
+    }
+
+    // 4. Tự động nhặt mặt trời & tiền
+    if (document.getElementById('mod-auto-collect').checked) {
+      const suns = document.querySelectorAll('[id^="Sun"], [id^="Coin"]');
+      suns.forEach(el => {
+        if (typeof el.onclick === 'function') el.onclick();
+      });
+    }
+  }, 300);
+</script>
+<!-- KẾT THÚC MOD MENU PVZ -->
